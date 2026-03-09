@@ -405,7 +405,7 @@
   .stat-card.w .sv { color: var(--danger); }
   .stat-card.p .sv { color: var(--accent3); }
 
-  /* LEADERBOARD */
+  /* SECTION TITLE */
   .section-title {
     font-family: 'Syne', sans-serif;
     font-size: 20px;
@@ -422,54 +422,6 @@
     flex: 1;
     height: 1px;
     background: var(--border);
-  }
-  .leaderboard {
-    width: 100%;
-    max-width: 680px;
-    margin-bottom: 40px;
-  }
-  .lb-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 12px 18px;
-    border-radius: 12px;
-    margin-bottom: 8px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    transition: transform 0.2s;
-    animation: fadeUp 0.4s ease both;
-  }
-  .lb-row:nth-child(1) { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.06); }
-  .lb-row:nth-child(2) { border-color: rgba(148,163,184,0.3); }
-  .lb-row:nth-child(3) { border-color: rgba(205,127,50,0.3); }
-  .lb-row.you { border-color: rgba(124,58,237,0.5); background: rgba(124,58,237,0.08); }
-  .lb-rank {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 18px;
-    width: 32px;
-    text-align: center;
-    flex-shrink: 0;
-  }
-  .lb-row:nth-child(1) .lb-rank { color: var(--accent3); }
-  .lb-name { flex: 1; font-weight: 600; font-size: 15px; }
-  .lb-pts {
-    font-family: 'Syne', sans-serif;
-    font-weight: 800;
-    font-size: 16px;
-    color: var(--accent2);
-  }
-  .you-badge {
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    background: rgba(124,58,237,0.25);
-    color: #a78bfa;
-    padding: 2px 8px;
-    border-radius: 99px;
-    flex-shrink: 0;
   }
 
   /* REVIEW */
@@ -626,10 +578,6 @@
     </div>
   </div>
 
-  <!-- LEADERBOARD -->
-  <div class="section-title" style="width:100%;max-width:680px;">🏆 Ranking</div>
-  <div class="leaderboard" id="leaderboard"></div>
-
   <!-- REVIEW -->
   <div class="section-title" style="width:100%;max-width:680px;">📋 Revisión de respuestas</div>
   <div class="review-list" id="review-list"></div>
@@ -716,17 +664,6 @@ const QUESTIONS = [
   }
 ];
 
-// Simulated other players for leaderboard
-const BOTS = [
-  { name: "Valentina R.", base: 920 },
-  { name: "Matías C.", base: 870 },
-  { name: "Camila T.", base: 810 },
-  { name: "Ignacio P.", base: 750 },
-  { name: "Sofía M.", base: 680 },
-  { name: "Diego L.", base: 620 },
-  { name: "Catalina F.", base: 560 },
-];
-
 // ============================================================
 //  STATE
 // ============================================================
@@ -734,12 +671,48 @@ let playerName = "";
 let currentQ = 0;
 let score = 0;
 let correctCount = 0;
-let answers = []; // { chosen, correct, timeLeft }
+let answers = [];
 let timerInterval = null;
 let timeLeft = 20;
 let answered = false;
 const MAX_TIME = 20;
 const MAX_PTS_PER_Q = Math.floor(1000 / QUESTIONS.length);
+
+// ============================================================
+//  RESULTS
+// ============================================================
+function showResults() {
+  showScreen('screen-results');
+
+  const pct = Math.round((correctCount / QUESTIONS.length) * 100);
+
+  // Ring animation
+  setTimeout(() => {
+    const fill = document.getElementById('ring-fill');
+    const circumference = 339;
+    fill.style.strokeDashoffset = circumference * (1 - pct / 100);
+    if (pct >= 80) fill.style.stroke = '#10b981';
+    else if (pct >= 50) fill.style.stroke = '#f59e0b';
+    else fill.style.stroke = '#ef4444';
+  }, 200);
+
+  document.getElementById('final-pct').textContent = pct + '%';
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = QUESTIONS.length - correctCount;
+  document.getElementById('stat-pts').textContent = score;
+
+  // Message
+  let msg, sub;
+  if (pct >= 90) { msg = "🏆 ¡Excelente!"; sub = "Dominas la materia. ¡Muy bien!"; }
+  else if (pct >= 70) { msg = "👏 ¡Buen trabajo!"; sub = "Tienes una buena base. Repasa los errores."; }
+  else if (pct >= 50) { msg = "📚 Sigue estudiando"; sub = "Vas bien, pero hay conceptos que repasar."; }
+  else { msg = "💡 ¡No te rindas!"; sub = "Revisa el material y vuelve a intentarlo."; }
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-sub').textContent = sub;
+
+  // Review
+  buildReview();
+}
 
 // ============================================================
 //  HELPERS
@@ -942,39 +915,8 @@ function showResults() {
   document.getElementById('result-msg').textContent = msg;
   document.getElementById('result-sub').textContent = sub;
 
-  // Leaderboard
-  buildLeaderboard();
-
   // Review
   buildReview();
-}
-
-function buildLeaderboard() {
-  const lb = document.getElementById('leaderboard');
-  lb.innerHTML = '';
-
-  // Mix bots with some variance + player
-  const entries = BOTS.map(b => ({
-    name: b.name,
-    pts: Math.min(1000, b.base + Math.floor(Math.random() * 80) - 40)
-  }));
-  entries.push({ name: playerName + " (Tú)", pts: score, isYou: true });
-  entries.sort((a, b) => b.pts - a.pts);
-
-  const medals = ['🥇', '🥈', '🥉'];
-
-  entries.forEach((e, i) => {
-    const row = document.createElement('div');
-    row.className = 'lb-row' + (e.isYou ? ' you' : '');
-    row.style.animationDelay = (i * 0.07) + 's';
-    row.innerHTML = `
-      <span class="lb-rank">${i < 3 ? medals[i] : (i + 1)}</span>
-      <span class="lb-name">${e.name}</span>
-      ${e.isYou ? '<span class="you-badge">Tú</span>' : ''}
-      <span class="lb-pts">${e.pts} pts</span>
-    `;
-    lb.appendChild(row);
-  });
 }
 
 function buildReview() {
