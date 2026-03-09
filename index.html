@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz — Introducción a la Psicología Comunitaria</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --card: #16162a;
+    --accent1: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --accent4: #10b981;
+    --danger: #ef4444;
+    --text: #f0f0ff;
+    --muted: #8888aa;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ---- BACKGROUND GRID ---- */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.07) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.active { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ========= WELCOME ========= */
+  #screen-welcome {
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(124,58,237,0.18);
+    border: 1px solid rgba(124,58,237,0.4);
+    color: #a78bfa;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 99px;
+    margin-bottom: 24px;
+  }
+  h1.hero {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 6vw, 60px);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #a78bfa 0%, #38bdf8 60%, #f59e0b 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    color: var(--muted);
+    font-size: 16px;
+    max-width: 480px;
+    margin: 0 auto 40px;
+    line-height: 1.6;
+  }
+  .input-wrap {
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto 16px;
+  }
+  .input-wrap label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    text-align: left;
+  }
+  .input-wrap input {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    color: var(--text);
+    font-size: 16px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-wrap input:focus { border-color: var(--accent1); }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, var(--accent1), #6d28d9);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 15px 40px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { transform: translateY(-2px); opacity: 0.92; }
+  .info-chips {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 40px;
+  }
+  .chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 18px;
+    border-radius: 99px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .chip span { color: var(--text); font-weight: 600; }
+
+  /* ========= QUIZ ========= */
+  #screen-quiz { padding: 0; }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    background: rgba(22,22,42,0.9);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .q-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .q-counter strong { color: var(--text); font-size: 18px; }
+  .progress-bar-wrap {
+    flex: 1;
+    margin: 0 24px;
+    height: 6px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    border-radius: 99px;
+    transition: width 0.4s ease;
+  }
+  .timer-circle {
+    width: 48px;
+    height: 48px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .timer-circle svg {
+    position: absolute;
+    top: 0; left: 0;
+    transform: rotate(-90deg);
+  }
+  .timer-circle circle {
+    fill: none;
+    stroke: rgba(255,255,255,0.08);
+    stroke-width: 3;
+  }
+  .timer-circle .timer-prog {
+    stroke: var(--accent2);
+    stroke-dasharray: 126;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1s linear, stroke 0.3s;
+  }
+  .timer-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 800;
+    z-index: 1;
+  }
+
+  .quiz-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 24px;
+    max-width: 800px;
+    margin: 0 auto;
+    width: 100%;
+  }
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.4;
+    margin-bottom: 40px;
+    max-width: 680px;
+  }
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 700px;
+  }
+  @media (max-width: 560px) { .options-grid { grid-template-columns: 1fr; } }
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    cursor: pointer;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    transition: all 0.18s;
+    line-height: 1.4;
+  }
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--accent1);
+    background: rgba(124,58,237,0.12);
+    transform: translateY(-2px);
+  }
+  .opt-letter {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    background: rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .opt-btn.correct {
+    border-color: var(--accent4);
+    background: rgba(16,185,129,0.15);
+    animation: pulse-correct 0.4s ease;
+  }
+  .opt-btn.correct .opt-letter { background: var(--accent4); color: #fff; }
+  .opt-btn.wrong {
+    border-color: var(--danger);
+    background: rgba(239,68,68,0.12);
+  }
+  .opt-btn.wrong .opt-letter { background: var(--danger); color: #fff; }
+  .opt-btn.reveal-correct {
+    border-color: var(--accent4);
+    background: rgba(16,185,129,0.1);
+    opacity: 0.7;
+  }
+  .opt-btn.reveal-correct .opt-letter { background: var(--accent4); color: #fff; }
+  @keyframes pulse-correct {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+
+  .feedback-box {
+    margin-top: 28px;
+    width: 100%;
+    max-width: 700px;
+    padding: 18px 22px;
+    border-radius: 14px;
+    font-size: 15px;
+    line-height: 1.6;
+    display: none;
+  }
+  .feedback-box.show { display: block; animation: fadeUp 0.3s ease; }
+  .feedback-box.correct-fb {
+    background: rgba(16,185,129,0.12);
+    border: 1px solid rgba(16,185,129,0.3);
+  }
+  .feedback-box.wrong-fb {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.25);
+  }
+  .fb-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+  .feedback-box.correct-fb .fb-title { color: var(--accent4); }
+  .feedback-box.wrong-fb .fb-title { color: var(--danger); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .btn-next {
+    margin-top: 24px;
+    display: none;
+    background: linear-gradient(135deg, var(--accent1), #6d28d9);
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 13px 36px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .btn-next:hover { transform: translateY(-2px); }
+  .btn-next.show { display: inline-flex; align-items: center; gap: 8px; animation: fadeUp 0.3s ease; }
+
+  /* ========= RESULTS ========= */
+  #screen-results {
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 24px 60px;
+  }
+  .results-hero {
+    text-align: center;
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto 40px;
+  }
+  .results-hero h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .score-ring {
+    position: relative;
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 24px;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring circle { fill: none; stroke-width: 10; }
+  .score-ring .ring-bg { stroke: rgba(255,255,255,0.08); }
+  .score-ring .ring-fill { stroke: var(--accent1); stroke-dasharray: 339; stroke-dashoffset: 339; stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+  .score-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-num .big { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; }
+  .score-num .small { font-size: 12px; color: var(--muted); }
+
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 28px;
+    text-align: center;
+    min-width: 120px;
+  }
+  .stat-card .sv { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; }
+  .stat-card .sl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat-card.c .sv { color: var(--accent4); }
+  .stat-card.w .sv { color: var(--danger); }
+  .stat-card.p .sv { color: var(--accent3); }
+
+  /* LEADERBOARD */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    margin-bottom: 16px;
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .leaderboard {
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 40px;
+  }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    transition: transform 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+  .lb-row:nth-child(1) { border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.06); }
+  .lb-row:nth-child(2) { border-color: rgba(148,163,184,0.3); }
+  .lb-row:nth-child(3) { border-color: rgba(205,127,50,0.3); }
+  .lb-row.you { border-color: rgba(124,58,237,0.5); background: rgba(124,58,237,0.08); }
+  .lb-rank {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 18px;
+    width: 32px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .lb-row:nth-child(1) .lb-rank { color: var(--accent3); }
+  .lb-name { flex: 1; font-weight: 600; font-size: 15px; }
+  .lb-pts {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 16px;
+    color: var(--accent2);
+  }
+  .you-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(124,58,237,0.25);
+    color: #a78bfa;
+    padding: 2px 8px;
+    border-radius: 99px;
+    flex-shrink: 0;
+  }
+
+  /* REVIEW */
+  .review-list { width: 100%; max-width: 680px; }
+  .review-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .review-item.rev-correct { border-color: rgba(16,185,129,0.3); }
+  .review-item.rev-wrong { border-color: rgba(239,68,68,0.25); }
+  .rev-q {
+    font-weight: 600;
+    font-size: 15px;
+    margin-bottom: 12px;
+    line-height: 1.5;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .rev-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .rev-answers { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+  .rev-ans {
+    font-size: 13px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rev-ans.your-wrong { background: rgba(239,68,68,0.1); color: #fca5a5; }
+  .rev-ans.correct-ans { background: rgba(16,185,129,0.1); color: #6ee7b7; }
+  .rev-ans.your-correct { background: rgba(16,185,129,0.1); color: #6ee7b7; }
+  .rev-exp {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: 6px;
+  }
+
+  .btn-retry {
+    background: transparent;
+    border: 2px solid var(--accent1);
+    color: #a78bfa;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 13px 32px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.18s;
+    margin-top: 16px;
+  }
+  .btn-retry:hover { background: rgba(124,58,237,0.15); }
+
+  /* TIME EXPIRED */
+  .timeout-msg {
+    display: none;
+    color: var(--accent3);
+    font-size: 13px;
+    margin-top: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    animation: fadeUp 0.3s ease;
+  }
+  .timeout-msg.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ==================== WELCOME ==================== -->
+<div id="screen-welcome" class="screen active">
+  <div class="badge">✦ Psicología Comunitaria · Clase 2</div>
+  <h1 class="hero">Quiz de<br>Estudio</h1>
+  <p class="hero-sub">Pon a prueba lo que aprendiste sobre Psicología Comunitaria. 12 preguntas · resultados y ranking al final.</p>
+  <div class="input-wrap">
+    <label>Tu nombre</label>
+    <input type="text" id="player-name" placeholder="Ingresa tu nombre..." maxlength="30" />
+  </div>
+  <button class="btn-primary" onclick="startQuiz()">
+    Comenzar quiz →
+  </button>
+  <div class="info-chips">
+    <div class="chip"><span>12</span> preguntas</div>
+    <div class="chip"><span>20s</span> por pregunta</div>
+    <div class="chip"><span>1000</span> pts máx.</div>
+    <div class="chip"><span>Feedback</span> inmediato</div>
+  </div>
+</div>
+
+<!-- ==================== QUIZ ==================== -->
+<div id="screen-quiz" class="screen">
+  <div class="quiz-header">
+    <div class="q-counter">Pregunta <strong id="q-num">1</strong> / 12</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="prog-bar" style="width:0%"></div>
+    </div>
+    <div class="timer-circle">
+      <svg width="48" height="48" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="20" />
+        <circle class="timer-prog" id="timer-ring" cx="24" cy="24" r="20" />
+      </svg>
+      <span class="timer-num" id="timer-num">20</span>
+    </div>
+  </div>
+  <div class="quiz-body">
+    <p class="question-text" id="question-text"></p>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="timeout-msg" id="timeout-msg">⏱ ¡Tiempo agotado! La respuesta correcta está marcada.</div>
+    <div class="feedback-box" id="feedback-box">
+      <div class="fb-title" id="fb-title"></div>
+      <div id="fb-body"></div>
+    </div>
+    <button class="btn-next" id="btn-next" onclick="nextQuestion()">
+      Siguiente pregunta →
+    </button>
+  </div>
+</div>
+
+<!-- ==================== RESULTS ==================== -->
+<div id="screen-results" class="screen">
+  <div class="results-hero">
+    <div class="score-ring">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle class="ring-bg" cx="70" cy="70" r="54"/>
+        <circle class="ring-fill" id="ring-fill" cx="70" cy="70" r="54"/>
+      </svg>
+      <div class="score-num">
+        <span class="big" id="final-pct">0%</span>
+        <span class="small">puntaje</span>
+      </div>
+    </div>
+    <h2 id="result-msg">¡Bien hecho!</h2>
+    <p style="color:var(--muted); font-size:15px;" id="result-sub"></p>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card c">
+      <div class="sv" id="stat-correct">0</div>
+      <div class="sl">Correctas</div>
+    </div>
+    <div class="stat-card w">
+      <div class="sv" id="stat-wrong">0</div>
+      <div class="sl">Incorrectas</div>
+    </div>
+    <div class="stat-card p">
+      <div class="sv" id="stat-pts">0</div>
+      <div class="sl">Puntos</div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="section-title" style="width:100%;max-width:680px;">🏆 Ranking</div>
+  <div class="leaderboard" id="leaderboard"></div>
+
+  <!-- REVIEW -->
+  <div class="section-title" style="width:100%;max-width:680px;">📋 Revisión de respuestas</div>
+  <div class="review-list" id="review-list"></div>
+
+  <button class="btn-retry" onclick="retryQuiz()">↺ Volver a intentar</button>
+</div>
+
+<script>
+// ============================================================
+//  DATA
+// ============================================================
+const QUESTIONS = [
+  {
+    q: "¿Qué disciplina estudia los factores psicosociales que permiten a personas y comunidades tener control sobre su entorno y generar cambios sociales?",
+    opts: ["Psicología Social", "Psicología Comunitaria", "Psicología Clínica", "Sociología"],
+    correct: 1,
+    exp: "La Psicología Comunitaria es la disciplina que estudia los factores psicosociales orientados al control del entorno y la transformación social colectiva."
+  },
+  {
+    q: "Según Maritza Montero (2004), ¿qué propone como metodología central de intervención comunitaria?",
+    opts: ["Diagnóstico clínico individual", "Encuesta cuantitativa", "Investigación-Acción Participativa (IAP)", "Terapia grupal"],
+    correct: 2,
+    exp: "Montero propone la IAP, que combina investigación y acción involucrando a la propia comunidad como protagonista del proceso."
+  },
+  {
+    q: "¿Cuál es el rol correcto del psicólogo comunitario?",
+    opts: ["Experto que resuelve los problemas de la comunidad", "Investigador externo que observa sin intervenir", "Facilitador que trabaja con la comunidad", "Terapeuta que atiende casos individuales"],
+    correct: 2,
+    exp: "El psicólogo comunitario es un facilitador. La idea clave es 'se trabaja CON la comunidad, no PARA la comunidad'."
+  },
+  {
+    q: "¿Cuáles son los tres niveles del empoderamiento en Psicología Comunitaria?",
+    opts: ["Personal, familiar, laboral", "Individual, grupal y comunitario", "Cognitivo, emocional y conductual", "Local, regional y nacional"],
+    correct: 1,
+    exp: "El empoderamiento opera en tres niveles: individual (autoconfianza), grupal (acción colectiva) y comunitario (influencia social y política)."
+  },
+  {
+    q: "El enfoque en fortalezas implica cambiar la pregunta de intervención. ¿Cuál es la pregunta correcta según este enfoque?",
+    opts: ["¿Qué le falta a esta comunidad?", "¿Quién tiene la culpa de los problemas?", "¿Qué recursos ya tiene esta comunidad?", "¿Cómo podemos ayudar desde fuera?"],
+    correct: 2,
+    exp: "El enfoque en fortalezas busca identificar los recursos, capacidades y redes existentes, en lugar de centrarse solo en déficits."
+  },
+  {
+    q: "Según Montero, ¿cuál NO es un elemento fundamental de una comunidad?",
+    opts: ["Historia compartida", "Nivel socioeconómico homogéneo", "Identidad colectiva", "Sentido de pertenencia"],
+    correct: 1,
+    exp: "Una comunidad no requiere homogeneidad económica. Sus elementos son: historia, cultura, relaciones sociales, identidad y sentido de pertenencia."
+  },
+  {
+    q: "¿Qué dimensión de la comunidad refiere al sentido de pertenencia e identidad colectiva?",
+    opts: ["Dimensión geográfica", "Dimensión económica", "Dimensión psicológica", "Dimensión política"],
+    correct: 2,
+    exp: "La dimensión psicológica incluye el sentido de pertenencia, emociones compartidas, identidad social y vínculos afectivos."
+  },
+  {
+    q: "En el modelo de Sentido de Comunidad de McMillan y Chavis, ¿cuántos componentes lo conforman?",
+    opts: ["3", "4", "5", "6"],
+    correct: 1,
+    exp: "El modelo tiene 4 componentes: membresía, influencia, integración y satisfacción de necesidades, y conexión emocional compartida."
+  },
+  {
+    q: "¿Cuál de los siguientes es un componente del modelo de Sentido de Comunidad de McMillan y Chavis?",
+    opts: ["Autogestión económica", "Influencia mutua entre persona y comunidad", "Diagnóstico participativo", "Jerarquía de liderazgo"],
+    correct: 1,
+    exp: "La 'Influencia' significa que la persona influye en la comunidad y la comunidad influye en la persona; hay una relación bidireccional."
+  },
+  {
+    q: "Según Alipio Sánchez Vidal (2007), ¿cómo funciona la comunidad respecto a la salud mental?",
+    opts: ["Como fuente principal de conflictos sociales", "Como espacio protector y red de apoyo social", "Como obstáculo para el desarrollo individual", "Como contexto secundario sin relevancia clínica"],
+    correct: 1,
+    exp: "Para Sánchez Vidal, la comunidad funciona como red de apoyo, contexto de socialización y espacio protector para la salud mental."
+  },
+  {
+    q: "¿Cuál es la postura teórica más consistente frente a la pregunta de si intervenir cuando la comunidad no lo ha pedido?",
+    opts: ["Intervenir de inmediato por el bien de la comunidad", "Nunca intervenir sin demanda explícita", "Primero escuchar y comprender la comunidad", "Delegar la decisión a las autoridades locales"],
+    correct: 2,
+    exp: "La postura más consistente es primero escuchar y comprender antes de intervenir, respetando la autonomía comunitaria."
+  },
+  {
+    q: "¿Cuál es el objetivo central de la Psicología Comunitaria?",
+    opts: ["Tratar trastornos psicológicos individuales en contextos vulnerables", "Bienestar colectivo y justicia social mediante empoderamiento y autogestión", "Diagnosticar problemas comunitarios para informar a las autoridades", "Desarrollar programas de asistencia social para comunidades en riesgo"],
+    correct: 1,
+    exp: "El objetivo es bienestar colectivo + justicia social, articulando a la comunidad como protagonista, el empoderamiento, autogestión y cambio social estructural."
+  }
+];
+
+// Simulated other players for leaderboard
+const BOTS = [
+  { name: "Valentina R.", base: 920 },
+  { name: "Matías C.", base: 870 },
+  { name: "Camila T.", base: 810 },
+  { name: "Ignacio P.", base: 750 },
+  { name: "Sofía M.", base: 680 },
+  { name: "Diego L.", base: 620 },
+  { name: "Catalina F.", base: 560 },
+];
+
+// ============================================================
+//  STATE
+// ============================================================
+let playerName = "";
+let currentQ = 0;
+let score = 0;
+let correctCount = 0;
+let answers = []; // { chosen, correct, timeLeft }
+let timerInterval = null;
+let timeLeft = 20;
+let answered = false;
+const MAX_TIME = 20;
+const MAX_PTS_PER_Q = Math.floor(1000 / QUESTIONS.length);
+
+// ============================================================
+//  HELPERS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ============================================================
+//  START
+// ============================================================
+function startQuiz() {
+  const nameInput = document.getElementById('player-name').value.trim();
+  playerName = nameInput || "Estudiante";
+  currentQ = 0;
+  score = 0;
+  correctCount = 0;
+  answers = [];
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+// ============================================================
+//  RENDER QUESTION
+// ============================================================
+function renderQuestion() {
+  answered = false;
+  const q = QUESTIONS[currentQ];
+
+  // Header
+  document.getElementById('q-num').textContent = currentQ + 1;
+  document.getElementById('prog-bar').style.width = ((currentQ / QUESTIONS.length) * 100) + '%';
+
+  // Question
+  document.getElementById('question-text').textContent = q.q;
+
+  // Options
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  const colors = ['#7c3aed', '#06b6d4', '#f59e0b', '#10b981'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter" style="color:${colors[i]}">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  // Reset feedback
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box';
+  document.getElementById('timeout-msg').className = 'timeout-msg';
+  const btnNext = document.getElementById('btn-next');
+  btnNext.className = 'btn-next';
+
+  // Timer
+  startTimer();
+}
+
+// ============================================================
+//  TIMER
+// ============================================================
+function startTimer() {
+  timeLeft = MAX_TIME;
+  updateTimerDisplay();
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerDisplay();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      handleTimeout();
+    }
+  }, 1000);
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timer-num').textContent = timeLeft;
+  const ring = document.getElementById('timer-ring');
+  const circumference = 126;
+  const offset = circumference * (1 - timeLeft / MAX_TIME);
+  ring.style.strokeDashoffset = offset;
+  if (timeLeft <= 5) ring.style.stroke = '#ef4444';
+  else if (timeLeft <= 10) ring.style.stroke = '#f59e0b';
+  else ring.style.stroke = '#06b6d4';
+}
+
+function handleTimeout() {
+  if (answered) return;
+  answered = true;
+  answers.push({ chosen: -1, correct: QUESTIONS[currentQ].correct, timeLeft: 0 });
+
+  // Reveal correct
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[QUESTIONS[currentQ].correct].classList.add('reveal-correct');
+
+  document.getElementById('timeout-msg').classList.add('show');
+
+  const fb = document.getElementById('feedback-box');
+  fb.className = 'feedback-box wrong-fb show';
+  document.getElementById('fb-title').textContent = '⏱ Tiempo agotado';
+  document.getElementById('fb-body').textContent = QUESTIONS[currentQ].exp;
+
+  document.getElementById('btn-next').className = 'btn-next show';
+}
+
+// ============================================================
+//  SELECT ANSWER
+// ============================================================
+function selectAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  const q = QUESTIONS[currentQ];
+  const isCorrect = chosen === q.correct;
+  const pts = isCorrect ? Math.round(MAX_PTS_PER_Q * (timeLeft / MAX_TIME) + MAX_PTS_PER_Q * 0.3) : 0;
+  score += pts;
+  if (isCorrect) correctCount++;
+
+  answers.push({ chosen, correct: q.correct, timeLeft, pts });
+
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+
+  if (isCorrect) {
+    btns[chosen].classList.add('correct');
+  } else {
+    btns[chosen].classList.add('wrong');
+    btns[q.correct].classList.add('reveal-correct');
+  }
+
+  // Feedback
+  const fb = document.getElementById('feedback-box');
+  if (isCorrect) {
+    fb.className = 'feedback-box correct-fb show';
+    document.getElementById('fb-title').textContent = '✓ ¡Correcto! +' + pts + ' pts';
+  } else {
+    fb.className = 'feedback-box wrong-fb show';
+    document.getElementById('fb-title').textContent = '✗ Incorrecto';
+  }
+  document.getElementById('fb-body').textContent = q.exp;
+
+  document.getElementById('btn-next').className = 'btn-next show';
+}
+
+// ============================================================
+//  NEXT QUESTION
+// ============================================================
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= QUESTIONS.length) {
+    showResults();
+  } else {
+    renderQuestion();
+  }
+}
+
+// ============================================================
+//  RESULTS
+// ============================================================
+function showResults() {
+  showScreen('screen-results');
+
+  const pct = Math.round((correctCount / QUESTIONS.length) * 100);
+
+  // Ring animation
+  setTimeout(() => {
+    const fill = document.getElementById('ring-fill');
+    const circumference = 339;
+    fill.style.strokeDashoffset = circumference * (1 - pct / 100);
+    if (pct >= 80) fill.style.stroke = '#10b981';
+    else if (pct >= 50) fill.style.stroke = '#f59e0b';
+    else fill.style.stroke = '#ef4444';
+  }, 200);
+
+  document.getElementById('final-pct').textContent = pct + '%';
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = QUESTIONS.length - correctCount;
+  document.getElementById('stat-pts').textContent = score;
+
+  // Message
+  let msg, sub;
+  if (pct >= 90) { msg = "🏆 ¡Excelente!"; sub = "Dominas la materia. ¡Muy bien!"; }
+  else if (pct >= 70) { msg = "👏 ¡Buen trabajo!"; sub = "Tienes una buena base. Repasa los errores."; }
+  else if (pct >= 50) { msg = "📚 Sigue estudiando"; sub = "Vas bien, pero hay conceptos que repasar."; }
+  else { msg = "💡 ¡No te rindas!"; sub = "Revisa el material y vuelve a intentarlo."; }
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('result-sub').textContent = sub;
+
+  // Leaderboard
+  buildLeaderboard();
+
+  // Review
+  buildReview();
+}
+
+function buildLeaderboard() {
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = '';
+
+  // Mix bots with some variance + player
+  const entries = BOTS.map(b => ({
+    name: b.name,
+    pts: Math.min(1000, b.base + Math.floor(Math.random() * 80) - 40)
+  }));
+  entries.push({ name: playerName + " (Tú)", pts: score, isYou: true });
+  entries.sort((a, b) => b.pts - a.pts);
+
+  const medals = ['🥇', '🥈', '🥉'];
+
+  entries.forEach((e, i) => {
+    const row = document.createElement('div');
+    row.className = 'lb-row' + (e.isYou ? ' you' : '');
+    row.style.animationDelay = (i * 0.07) + 's';
+    row.innerHTML = `
+      <span class="lb-rank">${i < 3 ? medals[i] : (i + 1)}</span>
+      <span class="lb-name">${e.name}</span>
+      ${e.isYou ? '<span class="you-badge">Tú</span>' : ''}
+      <span class="lb-pts">${e.pts} pts</span>
+    `;
+    lb.appendChild(row);
+  });
+}
+
+function buildReview() {
+  const list = document.getElementById('review-list');
+  list.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+
+  QUESTIONS.forEach((q, i) => {
+    const ans = answers[i];
+    const isCorrect = ans && ans.chosen === q.correct;
+    const timeout = ans && ans.chosen === -1;
+
+    const item = document.createElement('div');
+    item.className = 'review-item ' + (isCorrect ? 'rev-correct' : 'rev-wrong');
+    item.style.animationDelay = (i * 0.06) + 's';
+
+    let answerHTML = '';
+    if (!isCorrect) {
+      if (!timeout && ans.chosen >= 0) {
+        answerHTML += `<div class="rev-ans your-wrong">✗ Tu respuesta: ${letters[ans.chosen]}. ${q.opts[ans.chosen]}</div>`;
+      } else if (timeout) {
+        answerHTML += `<div class="rev-ans your-wrong">⏱ No respondiste a tiempo</div>`;
+      }
+      answerHTML += `<div class="rev-ans correct-ans">✓ Correcta: ${letters[q.correct]}. ${q.opts[q.correct]}</div>`;
+    } else {
+      answerHTML += `<div class="rev-ans your-correct">✓ Tu respuesta: ${letters[ans.chosen]}. ${q.opts[ans.chosen]}</div>`;
+    }
+
+    item.innerHTML = `
+      <div class="rev-q">
+        <span class="rev-icon">${isCorrect ? '✅' : '❌'}</span>
+        <span>${i + 1}. ${q.q}</span>
+      </div>
+      <div class="rev-answers">${answerHTML}</div>
+      <div class="rev-exp">💡 ${q.exp}</div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+// ============================================================
+//  RETRY
+// ============================================================
+function retryQuiz() {
+  showScreen('screen-welcome');
+}
+
+// Enter key on name input
+document.getElementById('player-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startQuiz();
+});
+</script>
+</body>
+</html>
